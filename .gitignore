@@ -138,4 +138,5 @@ hs_err_pid*
 replay_pid*
 
 ### Local settings ###
+.idea/
 .env

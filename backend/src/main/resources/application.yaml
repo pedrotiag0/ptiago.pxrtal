@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: pxrtal
+  config:
+    # The .env file sits in the repository root. Both paths are listed so the app
+    # finds it whether it starts from the root (IntelliJ) or from backend/ (mvnw).
+    import:
+      - optional:file:./.env[.properties]
+      - optional:file:../.env[.properties]
+  datasource:
+    url: jdbc:postgresql://localhost:5432/${POSTGRES_DB}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
