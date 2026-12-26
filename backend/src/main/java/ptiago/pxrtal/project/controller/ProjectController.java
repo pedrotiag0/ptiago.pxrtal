@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -24,8 +25,8 @@ class ProjectController {
 	}
 
 	@GetMapping
-	List<ProjectSummary> list() {
-		return projects.listPublished();
+	List<ProjectSummary> list(@RequestParam(defaultValue = "") List<String> tag) {
+		return projects.listPublished(tag);
 	}
 
 	@GetMapping("/{slug}")

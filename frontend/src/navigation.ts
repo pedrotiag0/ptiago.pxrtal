@@ -4,6 +4,10 @@ import { flushSync } from 'react-dom'
 
 export const pathOf = (slug: string) => `/projects/${encodeURIComponent(slug)}`
 
+/** The chosen tags live in the address, so they survive opening and closing a project. */
+export const searchFor = (tags: string[]) =>
+  tags.length > 0 ? `?${new URLSearchParams(tags.map((tag) => ['tag', tag]))}` : ''
+
 export function navigate(path: string, { replace = false } = {}) {
   if (replace) history.replaceState(null, '', path)
   else history.pushState(null, '', path)
@@ -14,16 +18,16 @@ export function navigate(path: string, { replace = false } = {}) {
 export function followLink(event: MouseEvent<HTMLAnchorElement>, replace = false) {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
   event.preventDefault()
-  navigate(event.currentTarget.pathname, { replace })
+  navigate(event.currentTarget.pathname + event.currentTarget.search, { replace })
 }
 
-/** The current path. Changes are animated by the browser: see ::view-transition in App.css. */
-export function usePath() {
-  const [path, setPath] = useState(location.pathname)
+/** The current address. Changes are animated by the browser: see ::view-transition in App.css. */
+export function useAddress() {
+  const [href, setHref] = useState(location.href)
 
   useEffect(() => {
     const update = () => {
-      const apply = () => setPath(location.pathname)
+      const apply = () => setHref(location.href)
       if (document.startViewTransition) document.startViewTransition(() => flushSync(apply))
       else apply()
     }
@@ -31,5 +35,5 @@ export function usePath() {
     return () => removeEventListener('popstate', update)
   }, [])
 
-  return path
+  return new URL(href)
 }

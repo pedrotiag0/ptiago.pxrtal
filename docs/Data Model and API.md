@@ -10,7 +10,7 @@ erDiagram
     TAG ||--o{ PROJECT_TAG : labels
 
     PROJECT {
-        bigint id PK
+        uuid id PK
         text slug UK
         text title
         text summary
@@ -28,7 +28,7 @@ erDiagram
         text name UK
     }
     PROJECT_TAG {
-        bigint project_id FK
+        uuid project_id FK
         bigint tag_id FK
     }
     APP_USER {

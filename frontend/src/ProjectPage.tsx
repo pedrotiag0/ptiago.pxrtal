@@ -8,10 +8,10 @@ import { stickerFor } from './stickers'
 
 const stages = { IDEA: 'Idea', IN_PROGRESS: 'In progress', DONE: 'Done', PAUSED: 'Paused' }
 
-type Props = { project: Project; previous?: Project; next?: Project }
+type Props = { project: Project; previous?: Project; next?: Project; search: string }
 
 /** An open project. The list already has the title and sticker, so only the rest is loaded. */
-export function ProjectPage({ project, previous, next }: Props) {
+export function ProjectPage({ project, previous, next, search }: Props) {
   const [details, setDetails] = useState<ProjectDetails>()
   const [failed, setFailed] = useState(false)
   const panel = useRef<HTMLElement>(null)
@@ -29,46 +29,30 @@ export function ProjectPage({ project, previous, next }: Props) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-      if (event.key === 'Escape') navigate('/')
-      if (event.key === 'ArrowLeft' && previous) navigate(pathOf(previous.slug), { replace: true })
-      if (event.key === 'ArrowRight' && next) navigate(pathOf(next.slug), { replace: true })
+      if (event.key === 'Escape') navigate(`/${search}`)
+      const to = { ArrowLeft: previous, ArrowRight: next }[event.key]
+      if (to) navigate(pathOf(to.slug) + search, { replace: true })
     }
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
-  }, [previous, next])
+  }, [previous, next, search])
 
   return (
     <main className="open" style={{ '--accent': stickerFor(project).color } as CSSProperties}>
       <div className="stage">
-        {previous && previous !== next && <Sticker project={previous} className="ghost" />}
+        {previous && <Sticker project={previous} className="ghost" />}
         <Sticker project={project} className="hero" />
         {next && <Sticker project={next} className="ghost" />}
-        {previous && next && (
+        {(previous || next) && (
           <nav aria-label="Projects">
-            <a
-              href={pathOf(previous.slug)}
-              onClick={(event) => followLink(event, true)}
-              aria-label={`Previous project: ${previous.title}`}
-            >
-              <svg viewBox="0 0 20 20" aria-hidden="true">
-                <path d="M12.5 4l-6 6 6 6" />
-              </svg>
-            </a>
-            <a
-              href={pathOf(next.slug)}
-              onClick={(event) => followLink(event, true)}
-              aria-label={`Next project: ${next.title}`}
-            >
-              <svg viewBox="0 0 20 20" aria-hidden="true">
-                <path d="M7.5 4l6 6-6 6" />
-              </svg>
-            </a>
+            <Arrow label="Previous project" to={previous} search={search} path="M12.5 4l-6 6 6 6" />
+            <Arrow label="Next project" to={next} search={search} path="M7.5 4l6 6-6 6" />
           </nav>
         )}
       </div>
 
       <section className="panel" aria-labelledby="project-title" tabIndex={-1} ref={panel}>
-        <a className="close" href="/" onClick={followLink} aria-label="Close">
+        <a className="close" href={`/${search}`} onClick={followLink} aria-label="Close">
           <svg viewBox="0 0 20 20" aria-hidden="true">
             <path d="M4 4l12 12M16 4L4 16" />
           </svg>
@@ -78,8 +62,16 @@ export function ProjectPage({ project, previous, next }: Props) {
         {/* shortcut: shown as plain text, render the Markdown once a description uses it */}
         {details?.description && <p className="description">{details.description}</p>}
         <dl>
-          <dt>Stage</dt>
-          <dd>{stages[project.stage]}</dd>
+          <div>
+            <dt>Stage</dt>
+            <dd>{stages[project.stage]}</dd>
+          </div>
+          {project.tags.length > 0 && (
+            <div>
+              <dt>Tags</dt>
+              <dd>{project.tags.join(', ')}</dd>
+            </div>
+          )}
         </dl>
         {failed && <p role="alert">Could not load the rest of this project.</p>}
         <div className="links">
@@ -88,6 +80,25 @@ export function ProjectPage({ project, previous, next }: Props) {
         </div>
       </section>
     </main>
+  )
+}
+
+type ArrowProps = { label: string; to?: Project; search: string; path: string }
+
+/** At either end of the row the arrow stays in place, dimmed and without a link. */
+function Arrow({ label, to, search, path }: ArrowProps) {
+  return (
+    <a
+      href={to && pathOf(to.slug) + search}
+      onClick={to && ((event) => followLink(event, true))}
+      aria-label={to ? `${label}: ${to.title}` : label}
+      aria-disabled={!to}
+      role="link"
+    >
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path d={path} />
+      </svg>
+    </a>
   )
 }
 

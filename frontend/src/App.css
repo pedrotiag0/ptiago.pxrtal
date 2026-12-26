@@ -25,6 +25,17 @@ a {
   color: inherit;
 }
 
+button,
+input {
+  border: 0;
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
 :focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
@@ -62,6 +73,32 @@ svg {
   display: flex;
   flex-direction: column;
   min-height: 100svh;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  padding: 20px 24px 0;
+}
+
+.tags a {
+  padding: 10px 18px;
+  border-radius: 22px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.tags a:hover {
+  color: var(--ink);
+}
+
+.tags a[aria-current] {
+  background: var(--raised);
+  color: var(--ink);
 }
 
 .home main {
@@ -135,14 +172,15 @@ svg {
   letter-spacing: -0.02em;
 }
 
-.home footer a {
+.home footer :is(a, button) {
   padding: 10px 12px;
+  background: none;
   color: var(--muted);
   font-size: 15px;
   text-decoration: none;
 }
 
-.home footer a:hover {
+.home footer :is(a, button):hover {
   color: var(--ink);
 }
 
@@ -162,6 +200,70 @@ svg {
   .home li a:is(:hover, :focus-visible) span {
     opacity: 1;
   }
+}
+
+/* Login */
+
+.login {
+  display: grid;
+  place-content: center;
+  min-height: 100svh;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.login form {
+  display: grid;
+  gap: 16px;
+  width: min(380px, 100vw - 48px);
+  padding: 28px;
+  box-sizing: border-box;
+  border-radius: 20px;
+  background: var(--panel);
+}
+
+.login h1 {
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.login label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.login input {
+  min-width: 0;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--raised);
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.login p:empty {
+  display: none;
+}
+
+.login button {
+  min-height: 52px;
+  border-radius: 26px;
+  background: var(--ink);
+  color: var(--ground);
+  font-weight: 700;
+}
+
+.login button:disabled {
+  opacity: 0.5;
+}
+
+.login a {
+  color: var(--muted);
+  font-size: 15px;
+  text-align: center;
 }
 
 /* One open project */
@@ -219,6 +321,10 @@ svg {
   border-radius: 22px;
 }
 
+.stage nav a[aria-disabled='true'] {
+  opacity: 0.3;
+}
+
 .panel {
   position: relative;
   display: flex;
@@ -257,9 +363,10 @@ svg {
   white-space: pre-line;
 }
 
-.panel dl {
+.panel dl div {
   display: flex;
   justify-content: space-between;
+  gap: 16px;
   padding: 10px 0;
   border-bottom: 1px solid var(--line);
   font-size: 15px;
@@ -272,6 +379,7 @@ svg {
 .panel dd {
   color: var(--accent);
   font-weight: 500;
+  text-align: right;
 }
 
 .links {

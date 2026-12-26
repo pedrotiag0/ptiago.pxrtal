@@ -1,5 +1,7 @@
 package ptiago.pxrtal.project.controller;
 
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -37,6 +39,36 @@ class ProjectControllerTests {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$[*].slug", hasItem("ptiago-pxrtal")))
 			.andExpect(jsonPath("$[*].slug", not(hasItem("draft"))));
+	}
+
+	@Test
+	void listsNewestProjectsFirst() throws Exception {
+		mvc.perform(get("/projects"))
+			.andExpect(jsonPath("$[*].slug", contains("ptiago-pxthon", "ptiago-pxrtal")));
+	}
+
+	@Test
+	void filtersByTagAndStillShowsAllTagsOfAProject() throws Exception {
+		mvc.perform(get("/projects").param("tag", "java"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$[*].slug", hasItem("ptiago-pxrtal")))
+			.andExpect(jsonPath("$[*].slug", not(hasItem("ptiago-pxthon"))))
+			.andExpect(jsonPath("$[*].tags", everyItem(hasItem("java"))))
+			.andExpect(jsonPath("$[?(@.slug == 'ptiago-pxrtal')].tags[*]", contains("java", "react", "spring")));
+
+		mvc.perform(get("/projects").param("tag", "unknown")).andExpect(jsonPath("$").isEmpty());
+	}
+
+	@Test
+	void severalTagsMustAllMatch() throws Exception {
+		mvc.perform(get("/projects").param("tag", "java", "react"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$[*].slug", hasItem("ptiago-pxrtal")));
+
+		mvc.perform(get("/projects").param("tag", "java", "python"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$[*].slug", not(hasItem("ptiago-pxrtal"))))
+			.andExpect(jsonPath("$[*].slug", not(hasItem("ptiago-pxthon"))));
 	}
 
 	@Test

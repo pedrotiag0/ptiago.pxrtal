@@ -1,6 +1,9 @@
 server:
   servlet:
     context-path: /api
+    session:
+      cookie:
+        same-site: lax
 
 spring:
   application:
@@ -15,3 +18,13 @@ spring:
     url: jdbc:postgresql://localhost:5432/${POSTGRES_DB}
     username: ${POSTGRES_USER}
     password: ${POSTGRES_PASSWORD}
+  security:
+    # The only account. Spring Boot creates it at startup.
+    user:
+      name: ${ADMIN_USERNAME}
+      password: ${ADMIN_PASSWORD}
+  jpa:
+    properties:
+      hibernate:
+        # Loads the tags of all listed projects in one query, not one query per project
+        default_batch_fetch_size: 50
