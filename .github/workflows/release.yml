@@ -1,0 +1,75 @@
+name: Release
+
+# Started by hand: Actions > Release > Run workflow. Releases everything on main since the last release.
+
+on:
+  workflow_dispatch:
+    inputs:
+      stable:
+        description: Leave 0.x and release 1.0.0 (does nothing from 1.0.0 on)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency: release # one at a time, or two could get the same version
+
+jobs:
+  allowed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: |
+          if [[ $GITHUB_REF != refs/heads/main ]]; then
+            echo "::error::Releases are made from main only"
+            exit 1
+          fi
+          if tag=$(git describe --tags --exact-match --match 'v[0-9]*' 2>/dev/null); then
+            echo "::error::Nothing new to release since $tag"
+            exit 1
+          fi
+
+  ci:
+    needs: allowed
+    # GitHub wants all that ci.yml may ask for, although its preview never runs here
+    permissions:
+      actions: read
+      contents: read
+      packages: write
+      pull-requests: write
+    uses: ./.github/workflows/ci.yml
+    with:
+      stable: ${{ inputs.stable }}
+
+  publish:
+    needs: ci
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/publish.yml
+    with:
+      version: ${{ needs.ci.outputs.version }}
+
+  # Last, so that a release never exists without its images
+  release:
+    needs: [ci, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Create the tag and the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.ci.outputs.version }}
+        run: |
+          last=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)
+          git log --no-merges --format='- %s (%h)' "${last:+$last..}HEAD" > notes.md
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --notes-file notes.md >> "$GITHUB_STEP_SUMMARY"

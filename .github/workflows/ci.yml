@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+    inputs:
+      stable:
+        type: boolean
+        default: false
+    outputs:
+      version:
+        value: ${{ jobs.version.outputs.version }}
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces its previous run, also when that one waits for approval
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  version:
+    uses: ./.github/workflows/version.yml
+    with:
+      stable: ${{ inputs.stable || false }} # empty on a push
+
+  build:
+    needs: version
+    uses: ./.github/workflows/build.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
+  test:
+    needs: build
+    uses: ./.github/workflows/test.yml
+
+  security:
+    needs: test
+    uses: ./.github/workflows/security.yml
+
+  preview:
+    needs: [version, security]
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      actions: read
+      contents: read
+      packages: write
+      pull-requests: write
+    uses: ./.github/workflows/preview.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
