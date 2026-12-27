@@ -57,7 +57,7 @@ export function ProjectPage({ project, row, search, admin, onDelete }: Props) {
   }
 
   return (
-    <main className="open" style={{ '--accent': stickerFor(project).color } as CSSProperties}>
+    <main className="open" style={{ '--color': stickerFor(project).color } as CSSProperties}>
       <div className="stage">
         {/* The whole row is here, mostly out of view, so that every sticker has a place to slide to */}
         {row.map((other, i) => (

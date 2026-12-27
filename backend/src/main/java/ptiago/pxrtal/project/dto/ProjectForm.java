@@ -10,10 +10,12 @@ import jakarta.validation.constraints.Size;
 import org.hibernate.validator.constraints.URL;
 
 import ptiago.pxrtal.project.entity.Stage;
+import ptiago.pxrtal.project.validation.SafeSvg;
 
 /**
  * What the form sends to add or edit a project. The links become clickable, so only web addresses are allowed.
  *
+ * @param sticker the SVG itself, or null to keep the current one
  * @param version the one that was edited, or null for a new project
  */
 public record ProjectForm(
@@ -26,5 +28,7 @@ public record ProjectForm(
 		@Size(max = 500) @URL(regexp = "https?://.+") String repoUrl,
 		@Size(max = 500) @URL(regexp = "https?://.+") String demoUrl,
 		@NotNull @Size(max = 10) List<@NotBlank @Size(max = 30) String> tags,
+		@Size(max = 200_000) @SafeSvg String sticker,
+		@Pattern(regexp = "#[0-9a-f]{6}") String color,
 		Long version) {
 }

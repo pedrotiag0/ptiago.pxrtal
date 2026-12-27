@@ -1,11 +1,13 @@
 package ptiago.pxrtal.project.service;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
 
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.DigestUtils;
 
 import ptiago.pxrtal.project.dto.ProjectDetails;
 import ptiago.pxrtal.project.dto.ProjectForm;
@@ -53,6 +55,15 @@ public class ProjectService {
 		return projects.findBySlug(slug).map(this::toDetails);
 	}
 
+	public Optional<String> findPublishedSticker(String slug) {
+		return projects.findBySlugAndPublishedTrue(slug).map(Project::getSticker);
+	}
+
+	/** Drafts included, so only for the owner. */
+	public Optional<String> findSticker(String slug) {
+		return projects.findBySlug(slug).map(Project::getSticker);
+	}
+
 	@Transactional
 	public ProjectSummary create(ProjectForm form) {
 		requireFree(form.slug());
@@ -88,13 +99,18 @@ public class ProjectService {
 
 	private ProjectSummary toSummary(Project project) {
 		return new ProjectSummary(project.getSlug(), project.getTitle(), project.getSummary(), project.getStage(),
-				project.isPublished(), project.getImageUrl(), tagNames(project));
+				project.isPublished(), stickerHash(project), project.getColor(), tagNames(project));
 	}
 
 	private ProjectDetails toDetails(Project project) {
 		return new ProjectDetails(project.getSlug(), project.getTitle(), project.getSummary(),
 				project.getDescription(), project.getStage(), project.isPublished(), project.getRepoUrl(),
-				project.getDemoUrl(), project.getImageUrl(), tagNames(project), project.getVersion());
+				project.getDemoUrl(), stickerHash(project), project.getColor(), tagNames(project), project.getVersion());
+	}
+
+	private String stickerHash(Project project) {
+		String sticker = project.getSticker();
+		return sticker == null ? null : DigestUtils.md5DigestAsHex(sticker.getBytes(StandardCharsets.UTF_8));
 	}
 
 	private List<String> tagNames(Project project) {

@@ -137,9 +137,12 @@ svg {
   transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.4, 1);
 }
 
-.home .draft img {
-  opacity: 0.45;
+.draft:not(.hero) {
   filter: grayscale(1);
+}
+
+.home .draft {
+  opacity: 0.45;
 }
 
 .home li:nth-child(odd) img {
@@ -177,6 +180,10 @@ svg {
   font-size: 26px;
   line-height: 1.2;
   letter-spacing: -0.02em;
+}
+
+.home footer div {
+  display: flex;
 }
 
 .home footer :is(a, button) {
@@ -279,6 +286,13 @@ svg {
   accent-color: var(--ink);
 }
 
+.form input[type='color'] {
+  width: 100%;
+  height: 48px;
+  padding: 6px;
+  box-sizing: border-box;
+}
+
 .form textarea {
   resize: vertical;
 }
@@ -308,6 +322,8 @@ svg {
 /* One open project */
 
 .open {
+  /* Light enough to read on the dark panel, whatever was picked */
+  --accent: oklch(from var(--color) max(l, 0.75) c h);
   display: grid;
   grid-template-columns: 1fr min(420px, 38vw);
   height: 100svh;

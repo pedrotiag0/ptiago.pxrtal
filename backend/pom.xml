@@ -10,7 +10,7 @@
 	</parent>
 	<groupId>ptiago</groupId>
 	<artifactId>pxrtal</artifactId>
-	<version>0.0.1-SNAPSHOT</version>
+	<version>${revision}</version>
 	<name>pxrtal</name>
 	<description>API for the ptiago.pxrtal project portal</description>
 	<url/>
@@ -27,6 +27,8 @@
 		<url/>
 	</scm>
 	<properties>
+		<!-- The pipeline passes the real version with -Drevision -->
+		<revision>0.0.1-SNAPSHOT</revision>
 		<java.version>25</java.version>
 	</properties>
 	<dependencies>

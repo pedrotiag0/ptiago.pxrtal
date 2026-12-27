@@ -1,0 +1,20 @@
+{
+	admin off
+	persist_config off
+}
+
+:8080 {
+	encode
+
+	# Same origin for the browser, as in vite.config.ts
+	handle /api/* {
+		reverse_proxy backend:8080
+	}
+
+	handle {
+		root /srv
+		# The page works out by itself what to show at addresses such as /projects/ptiago-pxrtal
+		try_files {path} /index.html
+		file_server
+	}
+}

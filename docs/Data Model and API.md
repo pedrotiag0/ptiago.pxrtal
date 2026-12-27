@@ -19,7 +19,8 @@ erDiagram
         boolean published
         text repo_url
         text demo_url
-        text image_url
+        text sticker
+        text color
         timestamptz created_at
         timestamptz updated_at
     }

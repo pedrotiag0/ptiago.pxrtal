@@ -4,7 +4,9 @@ export type Project = {
   summary: string
   stage: 'IDEA' | 'IN_PROGRESS' | 'DONE' | 'PAUSED'
   published: boolean
-  imageUrl: string | null
+  /** Changes with the sticker, and is null without one. */
+  stickerHash: string | null
+  color: string | null
   tags: string[]
 }
 
@@ -17,7 +19,11 @@ export type ProjectDetails = Project & {
 }
 
 /** A new project has no version yet. */
-export type ProjectInput = Omit<ProjectDetails, 'imageUrl' | 'version'> & { version?: number }
+export type ProjectInput = Omit<ProjectDetails, 'stickerHash' | 'version'> & {
+  version?: number
+  /** The SVG itself, or null to keep the current one. */
+  sticker: string | null
+}
 
 export type User = { username: string }
 
@@ -29,6 +35,9 @@ async function getJson(path: string) {
 
 /** Only the admin addresses include drafts, and they only answer the logged-in owner. */
 const projectsPath = (admin: boolean) => (admin ? '/api/admin/projects' : '/api/projects')
+
+export const stickerUrl = ({ slug, published, stickerHash }: Project) =>
+  `${projectsPath(!published)}/${encodeURIComponent(slug)}/sticker?v=${stickerHash}`
 
 export const fetchProjects = (admin: boolean): Promise<Project[]> => getJson(projectsPath(admin))
 
@@ -65,7 +74,7 @@ export async function saveProject(project: ProjectInput, slug?: string): Promise
   const response = slug
     ? await send('PUT', `/api/admin/projects/${encodeURIComponent(slug)}`, json)
     : await post('/api/admin/projects', json)
-  if (response.status === 400) return 'Something in the form is not valid.'
+  if (response.status === 400) return 'Something is not valid. A sticker must be an SVG of up to 200 KB, without scripts or a DOCTYPE.'
   if (response.status === 401) return 'You are logged out. Log in from another tab, then try again.'
   if (response.status === 404) return 'This project was deleted in the meantime.'
   if (response.status === 409) return 'Another project already has this address.'

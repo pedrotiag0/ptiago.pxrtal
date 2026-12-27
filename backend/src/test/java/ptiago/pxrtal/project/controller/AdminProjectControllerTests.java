@@ -2,6 +2,7 @@ package ptiago.pxrtal.project.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -10,12 +11,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -127,6 +131,40 @@ class AdminProjectControllerTests {
 	}
 
 	@Test
+	void servesTheStickerAndKeepsItWhenAnEditHasNone() throws Exception {
+		mvc.perform(create(withSticker("<svg xmlns='http://www.w3.org/2000/svg'><title>é</title></svg>")).with(user("me")))
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.stickerHash").isNotEmpty());
+		mvc.perform(edit("new", 0, PROJECT)).andExpect(jsonPath("$.stickerHash").isNotEmpty());
+
+		mvc.perform(get("/projects/new/sticker"))
+			.andExpect(status().isOk())
+			.andExpect(content().contentType("image/svg+xml;charset=UTF-8"))
+			.andExpect(content().string(containsString("é")))
+			.andExpect(header().string("Content-Security-Policy", containsString("sandbox")));
+	}
+
+	@Test
+	void keepsTheStickerOfADraftFromVisitors() throws Exception {
+		String draft = withSticker("<svg xmlns='http://www.w3.org/2000/svg'/>").replace("\"published\": true",
+				"\"published\": false");
+		mvc.perform(create(draft).with(user("me"))).andExpect(status().isCreated());
+
+		mvc.perform(get("/projects/new/sticker")).andExpect(status().isNotFound());
+		mvc.perform(get("/admin/projects/new/sticker")).andExpect(status().isUnauthorized());
+		mvc.perform(get("/admin/projects/new/sticker").with(user("me"))).andExpect(status().isOk());
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "not xml", "<html/>", "<svg/>",
+			"<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>",
+			"<svg xmlns='http://www.w3.org/2000/svg' onload='alert(1)'/>",
+			"<!DOCTYPE svg [<!ENTITY x SYSTEM 'file:///etc/hostname'>]><svg xmlns='http://www.w3.org/2000/svg'>&x;</svg>" })
+	void refusesAStickerThatIsNotAPlainSvg(String sticker) throws Exception {
+		mvc.perform(create(withSticker(sticker)).with(user("me"))).andExpect(status().isBadRequest());
+	}
+
+	@Test
 	void deletesOnlyTheGivenProject() throws Exception {
 		mvc.perform(delete("/admin/projects/ptiago-pxthon").with(csrf()).with(user("me")))
 			.andExpect(status().isNoContent());
@@ -147,6 +185,10 @@ class AdminProjectControllerTests {
 		mvc.perform(put("/admin/projects/ptiago-pxthon").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(PROJECT))
 			.andExpect(status().isUnauthorized());
 		mvc.perform(get("/projects/ptiago-pxthon")).andExpect(jsonPath("$.title").value("ptiago.pxthon"));
+	}
+
+	private static String withSticker(String svg) {
+		return PROJECT.replaceFirst("\\{", "{\"sticker\": \"" + svg + "\", ");
 	}
 
 	private static MockHttpServletRequestBuilder edit(String slug, int version, String project) {

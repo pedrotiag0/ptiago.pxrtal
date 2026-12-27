@@ -1,3 +1,5 @@
+import { stickerUrl } from '../api'
+import type { Project } from '../api'
 import door from './door.svg'
 import handheld from './handheld.svg'
 import puzzle from './puzzle.svg'
@@ -12,9 +14,12 @@ const dummies = [
   { image: handheld, color: '#ff95c5' },
 ]
 
-// shortcut: projects without an image share these dummies, drop them once each has its own sticker
-export function stickerFor(project: { slug: string; imageUrl: string | null }) {
-  if (project.imageUrl) return { image: project.imageUrl, color: '#cfc6f2' }
+// shortcut: projects without a sticker share these dummies, drop them once each has its own
+export function stickerFor(project: Project) {
   const sum = [...project.slug].reduce((total, char) => total + char.charCodeAt(0), 0)
-  return dummies[sum % dummies.length]
+  const dummy = dummies[sum % dummies.length]
+  return {
+    image: project.stickerHash ? stickerUrl(project) : dummy.image,
+    color: project.color ?? dummy.color,
+  }
 }

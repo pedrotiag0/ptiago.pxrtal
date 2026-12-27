@@ -166,7 +166,7 @@ function App() {
         )}
         <ul>
           {tagged.map((project) => (
-            <li key={project.slug} className={project.published ? undefined : 'draft'}>
+            <li key={project.slug}>
               <a href={pathOf(project.slug) + search} onClick={followLink}>
                 <Sticker project={project} />
                 <span>
@@ -180,9 +180,14 @@ function App() {
       </main>
       <footer>
         <strong>ptiago.pxrtal</strong>
-        <a href="https://github.com/pedrotiag0" target="_blank" rel="noopener">
-          GitHub
-        </a>
+        <div>
+          <a href="https://github.com/pedrotiag0" target="_blank" rel="noopener">
+            GitHub
+          </a>
+          <a href="https://www.linkedin.com/in/pedrot-marques/" target="_blank" rel="noopener">
+            LinkedIn
+          </a>
+        </div>
         {user && (
           <button onClick={() => logout().then(() => setUser(null), console.error)}>
             Log out

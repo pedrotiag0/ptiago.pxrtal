@@ -4,6 +4,7 @@ import { fetchProject, saveProject } from './api'
 import type { Project, ProjectDetails } from './api'
 import { followLink, pathOf } from './navigation'
 import { stages } from './stages'
+import { stickerFor } from './stickers'
 
 const slugOf = (title: string) =>
   title
@@ -53,6 +54,7 @@ export function ProjectForm({ project, onSave }: { project?: ProjectDetails; onS
     setSending(true)
     setError('')
     try {
+      const sticker = form.get('sticker') as File
       const input = {
         title: text('title'),
         slug: text('slug'),
@@ -66,6 +68,8 @@ export function ProjectForm({ project, onSave }: { project?: ProjectDetails; onS
           .split(',')
           .map((tag) => tag.trim())
           .filter(Boolean),
+        sticker: sticker.size > 0 ? await sticker.text() : null,
+        color: text('color'),
         version: project?.version,
       }
       const result = await saveProject(input, project?.slug)
@@ -158,6 +162,18 @@ export function ProjectForm({ project, onSave }: { project?: ProjectDetails; onS
             defaultValue={project?.demoUrl ?? ''}
             maxLength={500}
             placeholder="https://"
+          />
+        </label>
+        <label>
+          {project?.stickerHash ? 'New sticker, to replace the current one' : 'Sticker, an SVG'} (optional)
+          <input name="sticker" type="file" accept=".svg,image/svg+xml" />
+        </label>
+        <label>
+          Colour of its button and highlights
+          <input
+            name="color"
+            type="color"
+            defaultValue={project ? stickerFor(project).color : '#cfc6f2'}
           />
         </label>
         <label className="check">

@@ -51,7 +51,12 @@ public class Project {
 
 	private String demoUrl;
 
-	private String imageUrl;
+	/** An SVG. */
+	// shortcut: loaded with every list, give it its own table once there are hundreds of projects
+	private String sticker;
+
+	/** Of the button and highlights, such as #ff9d66. */
+	private String color;
 
 	@CreationTimestamp
 	private Instant createdAt;
@@ -80,6 +85,10 @@ public class Project {
 		this.published = form.published();
 		this.repoUrl = form.repoUrl();
 		this.demoUrl = form.demoUrl();
+		this.color = form.color();
+		if (form.sticker() != null) {
+			this.sticker = form.sticker();
+		}
 		this.tags = tags;
 	}
 
@@ -119,8 +128,12 @@ public class Project {
 		return demoUrl;
 	}
 
-	public String getImageUrl() {
-		return imageUrl;
+	public String getSticker() {
+		return sticker;
+	}
+
+	public String getColor() {
+		return color;
 	}
 
 	public Set<Tag> getTags() {
