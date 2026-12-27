@@ -8,10 +8,13 @@ export const pathOf = (slug: string) => `/projects/${encodeURIComponent(slug)}`
 export const searchFor = (tags: string[]) =>
   tags.length > 0 ? `?${new URLSearchParams(tags.map((tag) => ['tag', tag]))}` : ''
 
-export function navigate(path: string, { replace = false } = {}) {
+type Options = { replace?: boolean; alongside?: () => void }
+
+/** `alongside` changes other state in the same step, so that both are animated as one. */
+export function navigate(path: string, { replace = false, alongside }: Options = {}) {
   if (replace) history.replaceState(null, '', path)
   else history.pushState(null, '', path)
-  dispatchEvent(new PopStateEvent('popstate'))
+  dispatchEvent(new PopStateEvent('popstate', { state: alongside }))
 }
 
 /** Handles plain clicks, and leaves "open in a new tab" and the like to the browser. */
@@ -26,8 +29,11 @@ export function useAddress() {
   const [href, setHref] = useState(location.href)
 
   useEffect(() => {
-    const update = () => {
-      const apply = () => setHref(location.href)
+    const update = ({ state }: PopStateEvent) => {
+      const apply = () => {
+        setHref(location.href)
+        if (typeof state === 'function') state()
+      }
       if (document.startViewTransition) document.startViewTransition(() => flushSync(apply))
       else apply()
     }

@@ -26,7 +26,9 @@ a {
 }
 
 button,
-input {
+input,
+select,
+textarea {
   border: 0;
   color: inherit;
   font: inherit;
@@ -135,6 +137,11 @@ svg {
   transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.4, 1);
 }
 
+.home .draft img {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+
 .home li:nth-child(odd) img {
   transform: rotate(-5deg);
 }
@@ -184,6 +191,21 @@ svg {
   color: var(--ink);
 }
 
+.add {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px 12px 16px;
+  border-radius: 26px;
+  background: var(--ink);
+  color: var(--ground);
+  font-weight: 700;
+  text-decoration: none;
+}
+
 /* Names only appear on hover where hovering is possible */
 @media (hover: hover) and (min-width: 760px) {
   .home li span {
@@ -202,9 +224,9 @@ svg {
   }
 }
 
-/* Login */
+/* Login and adding a project */
 
-.login {
+.form {
   display: grid;
   place-content: center;
   min-height: 100svh;
@@ -212,7 +234,7 @@ svg {
   box-sizing: border-box;
 }
 
-.login form {
+.form form {
   display: grid;
   gap: 16px;
   width: min(380px, 100vw - 48px);
@@ -222,20 +244,20 @@ svg {
   background: var(--panel);
 }
 
-.login h1 {
+.form h1 {
   font-size: 32px;
   font-weight: 500;
   line-height: 1.15;
 }
 
-.login label {
+.form label {
   display: grid;
   gap: 6px;
   color: var(--muted);
   font-size: 15px;
 }
 
-.login input {
+.form :is(input, select, textarea) {
   min-width: 0;
   padding: 12px 16px;
   border-radius: 14px;
@@ -244,11 +266,28 @@ svg {
   font-size: 16px;
 }
 
-.login p:empty {
+.form .check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.form .check input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.form textarea {
+  resize: vertical;
+}
+
+.form p:empty {
   display: none;
 }
 
-.login button {
+.form button {
   min-height: 52px;
   border-radius: 26px;
   background: var(--ink);
@@ -256,11 +295,11 @@ svg {
   font-weight: 700;
 }
 
-.login button:disabled {
+.form button:disabled {
   opacity: 0.5;
 }
 
-.login a {
+.form a {
   color: var(--muted);
   font-size: 15px;
   text-align: center;
@@ -295,12 +334,13 @@ svg {
   width: min(26%, 28svh, 210px);
   opacity: 0.32;
   justify-self: end;
-  translate: 50%;
+  /* The neighbour peeks in by half, and each one after it waits further outside */
+  translate: calc(50% + (var(--distance) - 1) * 130%);
 }
 
-.ghost:first-child {
+.ghost.before {
   justify-self: start;
-  translate: -50%;
+  translate: calc(-50% - (var(--distance) - 1) * 130%);
 }
 
 .stage nav {
@@ -403,6 +443,31 @@ svg {
 .links a:first-child {
   background: var(--accent);
   color: #1b1326;
+}
+
+.manage {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.manage > * {
+  padding: 10px 18px;
+  background: none;
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.delete {
+  color: #ff8f8f;
+}
+
+.manage > :hover {
+  text-decoration: underline;
+}
+
+.delete:disabled {
+  opacity: 0.5;
 }
 
 @media (max-width: 759px) {

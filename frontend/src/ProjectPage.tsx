@@ -1,30 +1,34 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { fetchProject } from './api'
+import { deleteProject, fetchProject } from './api'
 import type { Project, ProjectDetails } from './api'
 import { followLink, navigate, pathOf } from './navigation'
+import { stages } from './stages'
 import { Sticker } from './Sticker'
 import { stickerFor } from './stickers'
 
-const stages = { IDEA: 'Idea', IN_PROGRESS: 'In progress', DONE: 'Done', PAUSED: 'Paused' }
-
-type Props = { project: Project; previous?: Project; next?: Project; search: string }
+type Props = { project: Project; row: Project[]; search: string; admin: boolean; onDelete: () => void }
 
 /** An open project. The list already has the title and sticker, so only the rest is loaded. */
-export function ProjectPage({ project, previous, next, search }: Props) {
+export function ProjectPage({ project, row, search, admin, onDelete }: Props) {
+  const index = row.indexOf(project)
+  const previous = row[index - 1]
+  const next = row[index + 1]
   const [details, setDetails] = useState<ProjectDetails>()
   const [failed, setFailed] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
   const panel = useRef<HTMLElement>(null)
 
   useEffect(() => {
     panel.current?.focus()
-    fetchProject(project.slug)
+    fetchProject(project.slug, admin)
       .then(setDetails)
       .catch((error) => {
         console.error(error)
         setFailed(true)
       })
-  }, [project.slug])
+  }, [project.slug, admin])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -37,12 +41,33 @@ export function ProjectPage({ project, previous, next, search }: Props) {
     return () => removeEventListener('keydown', onKey)
   }, [previous, next, search])
 
+  async function remove() {
+    if (!confirm(`Delete ${project.title}? This cannot be undone.`)) return
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      const refusal = await deleteProject(project.slug)
+      if (refusal === undefined) return onDelete()
+      setDeleteError(refusal)
+    } catch (error) {
+      console.error(error)
+      setDeleteError('Could not delete the project. Is the backend running?')
+    }
+    setDeleting(false)
+  }
+
   return (
     <main className="open" style={{ '--accent': stickerFor(project).color } as CSSProperties}>
       <div className="stage">
-        {previous && <Sticker project={previous} className="ghost" />}
-        <Sticker project={project} className="hero" />
-        {next && <Sticker project={next} className="ghost" />}
+        {/* The whole row is here, mostly out of view, so that every sticker has a place to slide to */}
+        {row.map((other, i) => (
+          <Sticker
+            key={other.slug}
+            project={other}
+            className={i === index ? 'hero' : i < index ? 'ghost before' : 'ghost'}
+            distance={Math.abs(i - index)}
+          />
+        ))}
         {(previous || next) && (
           <nav aria-label="Projects">
             <Arrow label="Previous project" to={previous} search={search} path="M12.5 4l-6 6 6 6" />
@@ -62,6 +87,12 @@ export function ProjectPage({ project, previous, next, search }: Props) {
         {/* shortcut: shown as plain text, render the Markdown once a description uses it */}
         {details?.description && <p className="description">{details.description}</p>}
         <dl>
+          {!project.published && (
+            <div>
+              <dt>Draft</dt>
+              <dd>Only you can see it</dd>
+            </div>
+          )}
           <div>
             <dt>Stage</dt>
             <dd>{stages[project.stage]}</dd>
@@ -78,6 +109,17 @@ export function ProjectPage({ project, previous, next, search }: Props) {
           {details?.demoUrl && <OutsideLink href={details.demoUrl}>Open project</OutsideLink>}
           {details?.repoUrl && <OutsideLink href={details.repoUrl}>View code</OutsideLink>}
         </div>
+        {admin && (
+          <div className="manage">
+            <a href={`${pathOf(project.slug)}/edit`} onClick={followLink}>
+              Edit project
+            </a>
+            <button className="delete" onClick={remove} disabled={deleting}>
+              Delete project
+            </button>
+          </div>
+        )}
+        {deleteError && <p role="alert">{deleteError}</p>}
       </section>
     </main>
   )

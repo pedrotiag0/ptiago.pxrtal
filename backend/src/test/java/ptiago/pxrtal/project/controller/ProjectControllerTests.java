@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -13,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,6 +47,19 @@ class ProjectControllerTests {
 	void listsNewestProjectsFirst() throws Exception {
 		mvc.perform(get("/projects"))
 			.andExpect(jsonPath("$[*].slug", contains("ptiago-pxthon", "ptiago-pxrtal")));
+	}
+
+	@Test
+	void ordersProjectsCreatedAtTheSameTimeById() throws Exception {
+		jdbc.update("""
+				INSERT INTO project (id, slug, title, summary, stage, published, created_at) VALUES
+				('00000000-0000-0000-0000-000000000002', 'second', 'B', 'b', 'IDEA', true, '2020-01-01Z'),
+				('00000000-0000-0000-0000-000000000003', 'third', 'C', 'c', 'IDEA', true, '2020-01-01Z'),
+				('00000000-0000-0000-0000-000000000001', 'first', 'A', 'a', 'IDEA', true, '2020-01-01Z')
+				""");
+
+		mvc.perform(get("/projects"))
+			.andExpect(jsonPath("$[*].slug", contains("ptiago-pxthon", "ptiago-pxrtal", "third", "second", "first")));
 	}
 
 	@Test
@@ -84,7 +99,9 @@ class ProjectControllerTests {
 		jdbc.update("INSERT INTO project (slug, title, summary, stage) VALUES ('draft', 'Draft', 'Hidden', 'IDEA')");
 
 		mvc.perform(get("/projects/draft")).andExpect(status().isNotFound());
-		mvc.perform(get("/projects/missing")).andExpect(status().isNotFound());
+		mvc.perform(get("/projects/missing"))
+			.andExpect(status().isNotFound())
+			.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
 	}
 
 }

@@ -1,4 +1,6 @@
 server:
+  # Behind an HTTPS proxy: marks the cookies Secure and sees each visitor's own address
+  forward-headers-strategy: native
   servlet:
     context-path: /api
     session:
@@ -23,7 +25,12 @@ spring:
     user:
       name: ${ADMIN_USERNAME}
       password: ${ADMIN_PASSWORD}
+  mvc:
+    problemdetails:
+      enabled: true
   jpa:
+    # The services load all they need, so no database connection is held while the response is sent
+    open-in-view: false
     properties:
       hibernate:
         # Loads the tags of all listed projects in one query, not one query per project

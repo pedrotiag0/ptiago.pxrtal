@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
-import { fetchProjects, fetchTags, fetchUser, logout } from './api'
+import { fetchProjects, fetchUser, logout } from './api'
 import type { Project, User } from './api'
 import { LoginPage } from './LoginPage'
-import { followLink, pathOf, searchFor, useAddress } from './navigation'
+import { followLink, navigate, pathOf, searchFor, useAddress } from './navigation'
+import { EditPage, ProjectForm } from './ProjectForm'
 import { ProjectPage } from './ProjectPage'
 import { Sticker } from './Sticker'
 
@@ -11,23 +12,38 @@ function App() {
   const { pathname, search, searchParams } = useAddress()
   const selected = searchParams.getAll('tag')
   const [projects, setProjects] = useState<Project[]>()
-  const [tags, setTags] = useState<string[]>([])
-  const [user, setUser] = useState<User>()
+  const [user, setUser] = useState<User | null>() // null for a visitor, undefined until we know
   const [failed, setFailed] = useState(false)
   const lastOpen = useRef<string>(undefined)
 
   useEffect(() => {
-    fetchProjects()
-      .then(setProjects)
+    fetchUser()
+      .then(setUser)
       .catch((error) => {
         console.error(error)
-        setFailed(true)
+        setUser(null)
       })
-    // Without its tags the page still works, only unfiltered
-    fetchTags().then(setTags).catch(console.error)
-    fetchUser().then(setUser).catch(console.error)
   }, [])
 
+  // Again after logging in or out, because only the owner gets the drafts
+  useEffect(() => {
+    if (user === undefined) return
+    let outdated = false
+    fetchProjects(user !== null)
+      .then((projects) => {
+        if (!outdated) setProjects(projects)
+      })
+      .catch((error) => {
+        console.error(error)
+        if (!outdated) setFailed(true)
+      })
+    return () => {
+      outdated = true
+    }
+  }, [user])
+
+  const isForm = pathname === '/add' || /^\/projects\/[^/]+\/edit$/.test(pathname)
+  const editing = projects?.find((project) => `${pathOf(project.slug)}/edit` === pathname)
   const open = projects?.find((project) => pathOf(project.slug) === pathname)
 
   useEffect(() => {
@@ -40,21 +56,54 @@ function App() {
     }
   }, [open, search])
 
-  if (pathname === '/login' && !user) return <LoginPage onLogin={setUser} />
+  if (pathname === '/login' && !user)
+    return (
+      <LoginPage
+        onLogin={(user) => {
+          setUser(user)
+          navigate('/', { replace: true })
+        }}
+      />
+    )
+  // Logging in here leads straight to the form
+  if (isForm && user === null) return <LoginPage onLogin={setUser} />
   if (failed) return <Message role="alert">Could not load the projects.</Message>
-  if (!projects) return <Message>Loading…</Message>
+  if (!projects || (isForm && !user)) return <Message>Loading…</Message>
+
+  const openWith = (project: Project, projects: Project[]) =>
+    navigate(pathOf(project.slug), { replace: true, alongside: () => setProjects(projects) })
+
+  if (pathname === '/add')
+    return (
+      <ProjectForm onSave={(added) => openWith(added, [added, ...projects])} />
+    )
+  if (editing)
+    return (
+      <EditPage
+        slug={editing.slug}
+        onSave={(edited) =>
+          openWith(
+            edited,
+            projects.map((project) => (project === editing ? edited : project)),
+          )
+        }
+      />
+    )
 
   const tagged = projects.filter((project) => selected.every((tag) => project.tags.includes(tag)))
   if (open) {
-    const row = tagged.includes(open) ? tagged : projects
-    const index = row.indexOf(open)
+    const removeOpen = () => {
+      const alongside = () => setProjects(projects.filter((project) => project !== open))
+      navigate(`/${search}`, { replace: true, alongside })
+    }
     return (
       <ProjectPage
         key={open.slug}
         project={open}
-        previous={row[index - 1]}
-        next={row[index + 1]}
+        row={tagged.includes(open) ? tagged : projects}
         search={search}
+        admin={!!user}
+        onDelete={removeOpen}
       />
     )
   }
@@ -76,6 +125,8 @@ function App() {
         </a>
       </Message>
     )
+
+  const tags = [...new Set(projects.flatMap((project) => project.tags))].sort()
 
   return (
     <div className="home">
@@ -115,10 +166,13 @@ function App() {
         )}
         <ul>
           {tagged.map((project) => (
-            <li key={project.slug}>
+            <li key={project.slug} className={project.published ? undefined : 'draft'}>
               <a href={pathOf(project.slug) + search} onClick={followLink}>
                 <Sticker project={project} />
-                <span>{project.title}</span>
+                <span>
+                  {project.title}
+                  {!project.published && ' (draft)'}
+                </span>
               </a>
             </li>
           ))}
@@ -130,11 +184,24 @@ function App() {
           GitHub
         </a>
         {user && (
-          <button onClick={() => logout().then(() => setUser(undefined), console.error)}>
+          <button onClick={() => logout().then(() => setUser(null), console.error)}>
             Log out
           </button>
         )}
+        {user === null && (
+          <a href="/login" onClick={followLink}>
+            Log in
+          </a>
+        )}
       </footer>
+      {user && (
+        <a className="add" href="/add" onClick={followLink}>
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M10 4v12M4 10h12" />
+          </svg>
+          Add
+        </a>
+      )}
     </div>
   )
 }

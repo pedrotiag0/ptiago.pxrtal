@@ -4,7 +4,7 @@ import java.util.List;
 
 import ptiago.pxrtal.project.entity.Stage;
 
-/** What a visitor sees of a project once it is open. */
+/** A project once it is open. The version goes back with an edit, see ProjectForm. */
 public record ProjectDetails(String slug, String title, String summary, String description, Stage stage,
-		String repoUrl, String demoUrl, String imageUrl, List<String> tags) {
+		boolean published, String repoUrl, String demoUrl, String imageUrl, List<String> tags, Long version) {
 }

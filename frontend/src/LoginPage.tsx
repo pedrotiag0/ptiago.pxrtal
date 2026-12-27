@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { login } from './api'
 import type { User } from './api'
-import { followLink, navigate } from './navigation'
+import { followLink } from './navigation'
 
 export function LoginPage({ onLogin }: { onLogin: (user: User) => void }) {
   const [error, setError] = useState('')
@@ -14,13 +14,12 @@ export function LoginPage({ onLogin }: { onLogin: (user: User) => void }) {
     setSending(true)
     setError('')
     try {
-      const user = await login(String(form.get('username')), String(form.get('password')))
-      if (user) {
-        onLogin(user)
-        navigate('/', { replace: true })
+      const result = await login(String(form.get('username')), String(form.get('password')))
+      if (typeof result !== 'string') {
+        onLogin(result)
         return
       }
-      setError('Wrong username or password.')
+      setError(result)
     } catch (error) {
       console.error(error)
       setError('Could not log in. Is the backend running?')
@@ -29,7 +28,7 @@ export function LoginPage({ onLogin }: { onLogin: (user: User) => void }) {
   }
 
   return (
-    <main className="login">
+    <main className="form">
       <form onSubmit={submit}>
         <h1>Log in</h1>
         <label>
