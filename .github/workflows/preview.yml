@@ -1,0 +1,79 @@
+name: Preview
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  PR: ${{ github.event.pull_request.number }}
+  VERSION: ${{ inputs.version }}
+  RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+jobs:
+  offer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      pull-requests: write
+    outputs:
+      ready: ${{ steps.offer.outputs.ready }}
+    steps:
+      - id: offer
+        run: |
+          # GitHub creates a missing environment without reviewers, and would then publish without asking
+          reviewers='[.protection_rules[] | select(.type == "required_reviewers")] | length'
+          if count=$(gh api "repos/$GH_REPO/environments/preview" --jq "$reviewers") && [[ $count -gt 0 ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            how="To publish them, open [this run]($RUN), choose **Review deployments** and approve **preview**."
+          else
+            how="To be able to publish them, create an environment named \`preview\` with yourself as required reviewer in [the settings]($GITHUB_SERVER_URL/$GH_REPO/settings/environments)."
+          fi
+          cat > comment.md <<EOF
+          Tag: \`$VERSION\`
+
+          The images are **not published**. $how
+          EOF
+          cat comment.md >> "$GITHUB_STEP_SUMMARY"
+          gh pr comment "$PR" --edit-last --create-if-none --body-file comment.md
+
+  approval:
+    needs: offer
+    if: needs.offer.outputs.ready == 'true'
+    environment: preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "Approved"
+
+  publish:
+    needs: approval
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/publish.yml
+    with:
+      version: ${{ inputs.version }}
+
+  published:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - run: |
+          image=ghcr.io/$GH_REPO
+          cat > comment.md <<EOF
+          Tag: \`$VERSION\`
+
+          The images are **published** by [this run]($RUN):
+          - \`$image-backend:$VERSION\`
+          - \`$image-frontend:$VERSION\`
+          EOF
+          gh pr comment "$PR" --edit-last --create-if-none --body-file comment.md

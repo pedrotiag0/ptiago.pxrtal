@@ -1,0 +1,25 @@
+name: Security scan
+
+# Looks up every library we use in Google's list of known vulnerabilities, https://osv.dev
+
+on: workflow_call
+
+jobs:
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: frontend/package-lock.json
+          sparse-checkout-cone-mode: false
+      # The built jar, because pom.xml leaves most versions to Spring Boot and the scanner skips those
+      - uses: actions/download-artifact@v8
+        with:
+          name: backend
+          path: backend
+      # v2.8.1, pinned by its digest so that the image cannot change under us
+      - run: >
+          docker run --rm -v "$PWD:/src:ro"
+          ghcr.io/google/osv-scanner@sha256:d643fe87a1690564aad3675d994a2b602b03ac8284f54ee832b2222d0c0c2612
+          scan source --x-plugins=lockfile --x-plugins=java/archive -r /src
